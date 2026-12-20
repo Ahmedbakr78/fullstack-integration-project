@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inventory · Full-Stack Integration Demo</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #121a33;
+      --card: #151f3d;
+      --border: #263358;
+      --text: #e8edf8;
+      --muted: #9aa7c7;
+      --accent: #5b8cff;
+      --accent-strong: #3f6ff0;
+      --danger: #ff6b81;
+      --success: #39d98a;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 10% -10%, #1d2c5c 0%, transparent 60%),
+        radial-gradient(700px 400px at 100% 0%, #172a4f 0%, transparent 55%),
+        var(--bg);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 40px 20px 12px;
+    }
+
+    h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+    .badge {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(57, 217, 138, 0.08);
+      color: var(--success);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-error { color: var(--danger); background: rgba(255, 107, 129, 0.1); }
+
+    main {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 12px 20px 64px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; letter-spacing: 0.01em; }
+
+    form {
+      display: grid;
+      grid-template-columns: 1fr 120px auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .field { display: flex; flex-direction: column; }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.2); }
+    input::placeholder { color: #66739a; }
+
+    button {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: transform 80ms ease, background 120ms ease, opacity 120ms ease;
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    #submit-btn { background: var(--accent); color: #fff; }
+    #submit-btn:hover:not(:disabled) { background: var(--accent-strong); }
+
+    .field-error { margin: 10px 0 0; color: var(--danger); font-size: 13px; }
+
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .list-header h2 { margin: 0; }
+    #search { max-width: 220px; }
+
+    .stats { margin: 6px 0 14px; color: var(--muted); font-size: 13px; }
+
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 107, 129, 0.4);
+      background: rgba(255, 107, 129, 0.08);
+      color: var(--danger);
+      font-size: 13px;
+    }
+    .banner button {
+      background: transparent;
+      border-color: rgba(255, 107, 129, 0.5);
+      color: var(--danger);
+      padding: 6px 12px;
+    }
+    .banner button:hover { background: rgba(255, 107, 129, 0.12); }
+
+    .item-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      animation: fade-in 160ms ease;
+    }
+    .item.pending { opacity: 0.6; border-style: dashed; }
+
+    @keyframes fade-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+    .item-name { display: block; font-size: 14px; font-weight: 600; }
+    .item-meta { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+    .delete {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-color: rgba(255, 107, 129, 0.35);
+      background: transparent;
+      color: var(--danger);
+      font-size: 13px;
+    }
+    .delete:hover:not(:disabled) { background: rgba(255, 107, 129, 0.1); }
+
+    .empty { margin: 8px 0 0; padding: 20px 0; text-align: center; color: var(--muted); font-size: 14px; }
+
+    @media (max-width: 640px) {
+      form { grid-template-columns: 1fr; }
+      .list-header { flex-direction: column; align-items: stretch; }
+      #search { max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Inventory</h1>
+      <p class="subtitle">Full-stack integration demo · JSON REST API + vanilla JS client</p>
+    </div>
+    <span id="api-status" class="badge">connecting…</span>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="add-heading">
+      <h2 id="add-heading">Add an item</h2>
+      <form id="add-form" novalidate>
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" name="name" maxlength="100" placeholder="e.g. Mechanical keyboard" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="quantity">Quantity</label>
+          <input id="quantity" name="quantity" type="number" min="0" max="100000" step="1" value="1" />
+        </div>
+        <button id="submit-btn" type="submit">Add item</button>
+      </form>
+      <p id="form-error" class="field-error" role="alert" hidden></p>
+    </section>
+
+    <section class="card" aria-labelledby="list-heading">
+      <div class="list-header">
+        <h2 id="list-heading">Items</h2>
+        <input id="search" type="search" placeholder="Filter items…" aria-label="Filter items" />
+      </div>
+      <p class="stats" id="stats"></p>
+
+      <div id="error-banner" class="banner" role="alert" hidden>
+        <span id="error-text"></span>
+        <button id="retry-btn" type="button">Retry</button>
+      </div>
+
+      <ul id="item-list" class="item-list" aria-live="polite"></ul>
+      <p id="loading-state" class="empty" hidden>Loading…</p>
+      <p id="empty-state" class="empty" hidden>No items yet. Add one above.</p>
+    </section>
+  </main>
+
+  <script>
+    'use strict';
+
+    const API = '/api/items';
+
+    const state = {
+      items: [],
+      etag: null,          // last ETag seen, used for cheap 304 revalidation
+      loading: false,
+      filter: '',
+      pendingIds: new Set(),
+      error: null,
+    };
+
+    const els = {
+      form: document.getElementById('add-form'),
+      name: document.getElementById('name'),
+      quantity: document.getElementById('quantity'),
+      submit: document.getElementById('submit-btn'),
+      formError: document.getElementById('form-error'),
+      list: document.getElementById('item-list'),
+      search: document.getElementById('search'),
+      stats: document.getElementById('stats'),
+      empty: document.getElementById('empty-state'),
+      loading: document.getElementById('loading-state'),
+      errorBanner: document.getElementById('error-banner'),
+      errorText: document.getElementById('error-text'),
+      retry: document.getElementById('retry-btn'),
+      apiStatus: document.getElementById('api-status'),
+    };
+
+    // ---------------------------------------------------------------------
+    // API helpers
+    // ---------------------------------------------------------------------
+
+    async function toError(response) {
+      try {
+        const body = await response.json();
+        if (body && body.error) {
+          const details = body.error.details ? ` (${body.error.details.join('; ')})` : '';
+          return new Error(`${body.error.message}${details}`);
+        }
+      } catch {
+        /* response was not JSON */
+      }
+      return new Error(`Request failed with status ${response.status}`);
+    }
+
+    // ---------------------------------------------------------------------
+    // State changes
+    // ---------------------------------------------------------------------
+
+    async function addItem(name, quantity) {
+      const optimistic = {
+        id: `temp-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        name,
+        quantity,
+        createdAt: new Date().toISOString(),
+        optimistic: true,
+      };
+      state.items = [...state.items, optimistic];
+      render();
+
+      try {
+        const response = await fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, quantity }),
+        });
+        if (!response.ok) throw await toError(response);
+        const created = await response.json();
+        // Swap the temporary item for the server's canonical record.
+        state.items = state.items.map((item) => (item.id === optimistic.id ? created : item));
+        state.etag = null; // data changed: force a fresh fetch next time
+      } catch (err) {
+        // Roll back the optimistic update so the UI never shows a ghost item.
+        state.items = state.items.filter((item) => item.id !== optimistic.id);
+        throw err;
+      } finally {
+        render();
+      }
+    }
+
+    async function deleteItem(id) {
+      const snapshot = state.items;
+      state.items = state.items.filter((item) => item.id !== id);
+      state.pendingIds.add(id);
+      render();
+
+      try {
+        const response = await fetch(`${API}/${id}`, { method: 'DELETE' });
+        // 404 means it is already gone: treat as success for an idempotent UX.
+        if (!response.ok && response.status !== 404) throw await toError(response);
+        state.etag = null;
+      } catch (err) {
+        state.items = snapshot; // roll back
+        throw err;
+      } finally {
+        state.pendingIds.delete(id);
+        render();
+      }
+    }
+
+    let listAbort = null;
+
+    async function loadItems({ force = false } = {}) {
+      // Cancel any in-flight list request: an older response must never
+      // overwrite newer state (classic out-of-order response race).
+      if (listAbort) listAbort.abort();
+      const controller = new AbortController();
+      listAbort = controller;
+
+      state.loading = true;
+      render();
+
+      try {
+        const headers = {};
+        if (!force && state.etag) headers['If-None-Match'] = state.etag;
+
+        const response = await fetch(API, { headers, signal: controller.signal });
+
+        if (response.status === 304) {
+          state.error = null; // cached copy is still valid
+          return;
+        }
+        if (!response.ok) throw await toError(response);
+
+        state.etag = response.headers.get('ETag');
+        state.items = await response.json();
+        state.error = null;
+      } catch (err) {
+        if (err.name !== 'AbortError') state.error = err.message;
+      } finally {
+        if (listAbort === controller) {
+          listAbort = null;
+          state.loading = false;
+          render();
+        }
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // Rendering
+    // ---------------------------------------------------------------------
+
+    function renderItem(item) {
+      const li = document.createElement('li');
+      li.className = 'item' + (item.optimistic ? ' pending' : '');
+
+      const main = document.createElement('div');
+
+      const name = document.createElement('span');
+      name.className = 'item-name';
+      // textContent (not innerHTML): item names are user input and must not
+      // be able to inject markup into the page.
+      name.textContent = item.name;
+
+      const meta = document.createElement('span');
+      meta.className = 'item-meta';
+      meta.textContent = `qty ${item.quantity} · added ${new Date(item.createdAt).toLocaleString()}`;
+
+      main.append(name, meta);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'delete';
+      del.textContent = 'Delete';
+      del.disabled = state.pendingIds.has(item.id) || item.optimistic;
+      del.setAttribute('aria-label', `Delete ${item.name}`);
+      del.addEventListener('click', async () => {
+        try {
+          await deleteItem(item.id);
+        } catch (err) {
+          state.error = `Delete failed: ${err.message}`;
+          render();
+        }
+      });
+
+      li.append(main, del);
+      return li;
+    }
+
+    function render() {
+      const query = state.filter;
+      const visible = query
+        ? state.items.filter((item) => item.name.toLowerCase().includes(query))
+        : state.items;
+
+      els.loading.hidden = !(state.loading && state.items.length === 0);
+      els.empty.hidden = state.loading || visible.length > 0;
+      els.empty.textContent = state.items.length === 0
+        ? 'No items yet. Add one above.'
+        : 'No items match your filter.';
+
+      els.errorBanner.hidden = !state.error;
+      els.errorText.textContent = state.error || '';
+
+      const totalUnits = state.items.reduce((sum, item) => sum + item.quantity, 0);
+      els.stats.textContent = `${state.items.length} item${state.items.length === 1 ? '' : 's'} · ${totalUnits} unit${totalUnits === 1 ? '' : 's'} total`;
+
+      els.apiStatus.textContent = state.loading ? 'syncing…' : state.error ? 'API error' : 'API connected';
+      els.apiStatus.className = 'badge' + (state.error ? ' badge-error' : '');
+
+      els.list.replaceChildren(...visible.map(renderItem));
+    }
+
+    // ---------------------------------------------------------------------
+    // Form handling
+    // ---------------------------------------------------------------------
+
+    function showFormError(messages) {
+      els.formError.textContent = messages.join(' ');
+      els.formError.hidden = false;
+    }
+
+    function hideFormError() {
+      els.formError.hidden = true;
+      els.formError.textContent = '';
+    }
+
+    function setSubmitting(busy) {
+      els.submit.disabled = busy;
+      els.submit.textContent = busy ? 'Adding…' : 'Add item';
+    }
+
+    els.form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      hideFormError();
+
+      const name = els.name.value.trim();
+      const quantity = Number(els.quantity.value);
+
+      const errors = [];
+      if (!name) errors.push('Name is required.');
+      if (name.length > 100) errors.push('Name must be 100 characters or fewer.');
+      if (!Number.isInteger(quantity) || quantity < 0) errors.push('Quantity must be a whole number ≥ 0.');
+      if (errors.length) return showFormError(errors);
+
+      setSubmitting(true);
+      try {
+        await addItem(name, quantity);
+        els.form.reset();
+        els.quantity.value = '1';
+        els.name.focus();
+      } catch (err) {
+        showFormError([err.message]);
+      } finally {
+        setSubmitting(false);
+      }
+    });
+
+    // ---------------------------------------------------------------------
+    // Filtering (debounced) and wiring
+    // ---------------------------------------------------------------------
+
+    let filterTimer = null;
+    els.search.addEventListener('input', (event) => {
+      const value = event.target.value.trim().toLowerCase();
+      clearTimeout(filterTimer);
+      // Debounce: wait until the user pauses before re-rendering.
+      filterTimer = setTimeout(() => {
+        state.filter = value;
+        render();
+      }, 200);
+    });
+
+    els.retry.addEventListener('click', () => loadItems({ force: true }));
+
+    render();
+    loadItems();
+  </script>
+</body>
+</html>
